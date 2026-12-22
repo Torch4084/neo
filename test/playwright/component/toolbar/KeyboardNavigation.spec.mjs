@@ -72,6 +72,42 @@ test.describe('Neo.toolbar.Base — keyboardNavigation', () => {
         await expect(one).toBeFocused()
     });
 
+    test('a text field between buttons keeps its Tab stop', async ({page}) => {
+        // Registers the `textfield` ntype; no stylesheet is needed for the Tab order.
+        await page.evaluate(() => Neo.worker.App.loadModule({path: '../form/field/Text.mjs'}));
+
+        await createToolbar(page, {
+            id                : 'kb-toolbar-field',
+            keyboardNavigation: true,
+            items             : [{text: 'One'}, {ntype: 'textfield', id: 'kb-field'}, {text: 'Two'}]
+        });
+
+        const toolbar = page.getByRole('toolbar'),
+              one     = toolbar.getByRole('button', {name: 'One'}),
+              two     = toolbar.getByRole('button', {name: 'Two'}),
+              field   = toolbar.getByRole('textbox');
+
+        await expect(two, 'only the first button is a Tab stop').toHaveAttribute('tabindex', '-1');
+
+        await one.focus();
+        await page.keyboard.press('Tab');
+        await expect(field, 'Tab reaches the field').toBeFocused();
+
+        await page.keyboard.type('typed');
+        await page.keyboard.press('Shift+Tab');
+        await expect(one, 'Shift+Tab returns to the button').toBeFocused();
+        await expect(field, 'leaving the field does not take it out of the Tab order').not.toHaveAttribute('tabindex', '-1');
+
+        await page.keyboard.press('Tab');
+        await expect(field, 'the field is still a Tab stop').toBeFocused();
+
+        await page.keyboard.press('Shift+Tab');
+        await expect(one).toBeFocused();
+
+        await page.keyboard.press('ArrowRight');
+        await expect(two, 'the arrow keys move between the buttons past the field').toBeFocused()
+    });
+
     test('a vertical toolbar navigates with the up and down arrows', async ({page}) => {
         await createToolbar(page, {
             id                : 'kb-toolbar-vertical',

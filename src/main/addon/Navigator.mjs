@@ -136,8 +136,10 @@ class Navigator extends Base {
 
             // This was internal navigation.
             // The items must be focusable, but *not* tabbable.
-            // So remove tabbability on the last active item
-            if (subject.contains(relatedTarget)) {
+            // So remove tabbability on the last active item.
+            // Only a focusable belonging to a navigable item is demoted: a text field between the
+            // items is not part of the navigation and keeps its own Tab stop.
+            if (subject.contains(relatedTarget) && relatedTarget.closest(data.selector)) {
                 relatedTarget.tabIndex = -1
             }
         }
